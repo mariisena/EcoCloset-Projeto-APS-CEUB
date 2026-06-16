@@ -1,0 +1,24 @@
+{
+  "project": "EcoCloset",
+  "description": "Plataforma de e-commerce de brechó online com foco em economia circular",
+  "stack": {
+    "frontend": "Next.js 14 + Tailwind CSS",
+    "backend": "Next.js 14 API Routes",
+    "orm": "Prisma",
+    "database": "MySQL",
+    "auth": "NextAuth.js",
+    "payment": "MercadoPago",
+    "shipping": "Melhor Envio",
+    "storage": "AWS S3",
+    "deploy": "Vercel"
+  },
+  "always_read_on_start": [
+    "CLAUDE.md",
+    "constitution.md"
+  ],
+  "read_before_coding": "spec/{domain}/UC-XX.md",
+  "read_before_database": ".claude/rules/database.md",
+  "read_before_auth": ".claude/rules/security.md",
+  "language": "pt-BR",
+  "naming": "canonical_glossary_section_5"
+}
