@@ -1,0 +1,63 @@
+@startuml
+
+package "EcoCloset Sistema Web" {
+
+    package "Camada de Apresentação (View)" {
+        [Interface do Cliente] as ViewCliente
+        [Painel da Administradora] as ViewAdmin
+    }
+
+    package "Camada de Controle (Controllers)" {
+        [AutenticacaoController] as AuthCtrl
+        [CatalogoController] as CatCtrl
+        [ProdutoController] as ProdCtrl
+        [CarrinhoController] as CarCtrl
+        [PedidoController] as PedCtrl
+    }
+
+    package "Camada de Negócio" {
+        [Componente Clientes & Endereços] as ModCliente
+        [Componente Produtos & Fotos] as ModProduto
+        [Componente Carrinho] as ModCarrinho
+        [Componente Vendas\n(Pedido, Pagamento e Frete)] as ModVendas
+    }
+
+    [Gateway de Integração Externa] <<facade>> as Gateway
+}
+
+
+database "Banco de Dados Relacional" as DB
+
+cloud "API Correios / Melhor Envio" as API_Frete
+cloud "Gateway de Pagamento" as API_Pag
+
+ViewCliente ..> AuthCtrl : Login
+ViewCliente ..> CatCtrl : Navegar Catálogo
+ViewCliente ..> CarCtrl : Gerenciar Carrinho
+ViewCliente ..> PedCtrl : Checkout
+
+ViewAdmin ..> AuthCtrl : Login
+ViewAdmin ..> ProdCtrl : CRUD Produtos
+ViewAdmin ..> PedCtrl : Gerenciar Pedidos
+
+AuthCtrl ..> ModCliente
+CatCtrl ..> ModProduto
+ProdCtrl ..> ModProduto
+
+CarCtrl ..> ModCarrinho
+CarCtrl ..> ModProduto
+
+PedCtrl ..> ModCarrinho
+PedCtrl ..> ModVendas
+PedCtrl ..> ModCliente
+
+ModCliente ..> DB : SQL
+ModProduto ..> DB : SQL
+ModCarrinho ..> DB : SQL
+ModVendas ..> DB : SQL
+
+PedCtrl ..> Gateway : Solicitar Frete/Pagamento
+Gateway ..> API_Frete : REST/JSON
+Gateway ..> API_Pag : REST/JSON
+
+@enduml

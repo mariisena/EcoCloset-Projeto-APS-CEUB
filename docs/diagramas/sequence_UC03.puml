@@ -1,0 +1,98 @@
+@startuml
+autonumber
+skinparam classAttributeIconSize 0
+
+title UC03 – Navegar no Catálogo de Produtos
+
+actor "Cliente" as C
+boundary "TelaCatálogo" as T <<Boundary>>
+control "CatalogoController" as Ctrl <<Control>>
+entity "ProdutoRepository" as Repo <<Entity>>
+
+== Acesso ao Catálogo ==
+
+C -> T : Acessa a página do catálogo
+activate T
+
+T -> Ctrl : carregarCatalogo()
+activate Ctrl
+
+Ctrl -> Repo : buscarProdutosDisponiveis()
+activate Repo
+Repo --> Ctrl : listaProdutosComFoto
+deactivate Repo
+
+Ctrl --> T : exibirGradeProdutos(listaProdutosComFoto)
+deactivate Ctrl
+
+== Pesquisa e Filtros ==
+
+alt Aplicar filtros
+
+    C -> T : Seleciona filtros
+    C -> T : Clica em "Aplicar Filtros"
+    T -> Ctrl : filtrarProdutos(criterios)
+    activate Ctrl
+
+    Ctrl -> Repo : buscarPorFiltros(criterios)
+    activate Repo
+    Repo --> Ctrl : resultadoFiltro
+    deactivate Repo
+
+    alt Produtos encontrados
+        Ctrl --> T : atualizarGrade(resultadoFiltro)
+    else Nenhum produto encontrado
+        Ctrl --> T : exibirMensagem(MSG08)
+        Ctrl --> T : exibirBotao(MSG09)
+        deactivate Ctrl
+
+    C -> T : Limpar filtros
+    T -> Ctrl : carregarCatalogo()
+    activate Ctrl
+        Ctrl -> Repo : buscarProdutosDisponiveis()
+        activate Repo
+        Repo --> Ctrl : listaProdutosComFoto
+        deactivate Repo
+        Ctrl --> T : exibirGradeProdutos(listaProdutosComFoto)
+    end
+
+    deactivate Ctrl
+
+
+else Pesquisa por texto
+
+    C -> T : Digita termo na busca
+    C -> T : Pressiona Enter
+    T -> Ctrl : pesquisarProdutos(termo)
+    activate Ctrl
+
+    Ctrl -> Repo : buscarPorNomeOuDescricao(termo)
+    activate Repo
+    Repo --> Ctrl : resultadoPesquisa
+    deactivate Repo
+
+    alt Produtos encontrados
+        Ctrl --> T : atualizarGrade(resultadoPesquisa)
+    else Nenhum produto encontrado
+        Ctrl --> T : exibirMensagem(MSG08)
+        Ctrl --> T : exibirBotao(MSG09)
+        deactivate Ctrl
+
+        C -> T : Clica em "Limpar busca"
+        T -> Ctrl : carregarCatalogo()
+        activate Ctrl
+        Ctrl -> Repo : buscarProdutosDisponiveis()
+        activate Repo
+        Repo --> Ctrl : listaProdutosComFoto
+        deactivate Repo
+        Ctrl --> T : exibirGradeProdutos(listaProdutosComFoto)
+    end
+
+
+    deactivate Ctrl
+
+end
+
+deactivate T
+
+@enduml

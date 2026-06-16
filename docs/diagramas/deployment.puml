@@ -1,0 +1,43 @@
+@startuml
+
+node "Dispositivo do Usuário\n(Cliente / Administradora)" as ClientDevice {
+    node "Navegador Web\n(Chrome, Edge, Safari, Firefox)" as Browser <<client>>
+}
+
+cloud "Infraestrutura Cloud\n(AWS / Azure / Heroku)" as CloudEnv {
+
+    node "Servidor de Aplicação Web" as AppServer {
+        artifact "EcoCloset Web Application\n(Node.js / .NET / PHP)" as AppArtifact
+    }
+
+    node "Servidor de Banco de Dados" as DBServer {
+        database "PostgreSQL / MySQL" as DB
+    }
+
+    node "Armazenamento de Arquivos" as StorageServer {
+        artifact "Bucket de Imagens\n(AWS S3 / Cloud Storage)" as MediaBucket
+    }
+
+}
+
+cloud "API Correios /\nMelhor Envio" as FreteAPI
+
+cloud "Gateway de Pagamento\n(Pix / Cartão)" as PagAPI
+
+'=========================
+' Comunicação
+'=========================
+
+Browser --> AppArtifact : HTTPS (443)
+
+AppArtifact --> DB : TCP/5432 (PostgreSQL)\nou TCP/3306 (MySQL)
+
+AppArtifact --> MediaBucket : HTTPS REST
+
+AppArtifact --> FreteAPI : HTTPS REST/JSON
+
+AppArtifact --> PagAPI : HTTPS REST/JSON
+
+PagAPI --> AppArtifact : HTTPS Webhook (callbacks)
+
+@enduml

@@ -1,0 +1,139 @@
+@startuml
+autonumber
+skinparam classAttributeIconSize 0
+
+title UC07 – Realizar Checkout e Pagamento
+
+actor "Cliente" as C
+boundary "Tela de Checkout" as T <<Boundary>>
+control "PedidoController" as Ctrl <<Control>>
+entity "Carrinho" as Car <<Entity>>
+entity "ItemCarrinho" as ItemCar <<Entity>>
+entity "Endereco" as End <<Entity>>
+entity "Pedido" as Ped <<Entity>>
+entity "ItemPedido" as ItemPed <<Entity>>
+entity "Produto" as Prod <<Entity>>
+entity "Frete" as F <<Entity>>
+entity "Pagamento" as Pag <<Entity>>
+actor "Sistema de Frete" as FreteAPI <<System>>
+actor "Gateway de Pagamento" as PagAPI <<System>>
+
+== Início do Checkout ==
+
+C -> T : Clica em "Finalizar Compra"
+T -> Ctrl : iniciarCheckout(carrinhoId)
+activate Ctrl
+
+Ctrl -> Car : obterItens(carrinhoId)
+activate Car
+Car --> Ctrl : listaItemCarrinho
+deactivate Car
+
+loop Para cada item da lista
+    Ctrl -> Prod : verificarDisponibilidade(produtoId)
+    activate Prod
+    Prod --> Ctrl : disponivel
+    deactivate Prod
+
+    alt Produto disponível
+        Ctrl -> Prod : reservarProduto()
+    else Produto indisponível
+        Ctrl --> T : Exibir mensagem de produto esgotado
+        break
+        end
+    end
+end
+
+Ctrl -> End : obterEnderecoPadrao(clienteId)
+activate End
+End --> Ctrl : endereco
+deactivate End
+
+== Consulta de Frete ==
+
+Ctrl -> FreteAPI : consultarFrete(cepDestino)
+FreteAPI --> Ctrl : opçõesDeFrete
+
+create F
+Ctrl -> F : new Frete(valor, prazo, transportadora)
+
+Ctrl --> T : exibirOpçõesDeFrete()
+deactivate Ctrl
+
+== Escolha do Frete ==
+
+C -> T : Seleciona opção de frete
+T -> Ctrl : selecionarFrete(freteId)
+activate Ctrl
+
+create Ped
+Ctrl -> Ped : new Pedido(dataPedido, status=StatusPedido.AGUARDANDO_PAGAMENTO)
+Ped --> Ctrl : pedidoId
+
+Ctrl -> Ped : associarFrete(F)
+Ctrl -> Ped : associarEndereco(endereco)
+
+loop Para cada ItemCarrinho
+    create ItemPed
+    Ctrl -> ItemPed : new ItemPedido(quantidade=1, precoUnitario)
+    Ctrl -> ItemPed : referencia(produtoObjeto)
+    Ctrl -> Ped : adicionarItem(ItemPed)
+end
+
+Ctrl -> Ped : calcularValorTotal()
+Ctrl --> T : exibirResumoPedido()
+deactivate Ctrl
+
+== Escolha do Pagamento ==
+
+C -> T : Seleciona forma de pagamento
+T -> Ctrl : processarPagamento(metodoPagamento)
+activate Ctrl
+
+alt Pagamento via PIX
+
+    Ctrl -> PagAPI : solicitarPix(pedidoId, valorTotal)
+    PagAPI --> Ctrl : qrCode & copiaColaPix
+
+    create Pag
+    Ctrl -> Pag : new Pagamento(metodo=MetodoPagamento.PIX, status=StatusPagamento.PENDENTE)
+
+    Ctrl --> T : exibirQRCode()
+    deactivate Ctrl
+
+    ... Cliente paga pelo aplicativo bancário ...
+
+    PagAPI -> Ctrl : webhookPagamento(pedidoId, status=APROVADO)
+    activate Ctrl
+
+else Pagamento via Cartão
+
+    Ctrl -> PagAPI : autorizarCartao(dadosCartao, valorTotal)
+
+    alt Cartão aprovado
+        PagAPI --> Ctrl : autorização OK
+        create Pag
+        Ctrl -> Pag : new Pagamento(metodo=MetodoPagamento.CARTAO, status=StatusPagamento.APROVADO)
+    else Cartão recusado
+        PagAPI --> Ctrl : transação recusada
+        Ctrl --> T : Exibir erro de pagamento [MSG18]
+        break
+        end
+    end
+
+end
+
+== Finalização ==
+
+Ctrl -> Pag : setStatus(StatusPagamento.APROVADO)
+Ctrl -> Ped : setStatus(StatusPedido.PAGO)
+
+loop Para cada produto vendido
+    Ctrl -> Prod : setDisponivel(false)
+end
+
+Ctrl -> Car : desativarCarrinho()
+Ctrl --> T : Exibir tela de sucesso
+deactivate Ctrl
+
+@enduml

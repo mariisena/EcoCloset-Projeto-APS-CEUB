@@ -1,0 +1,130 @@
+@startuml
+autonumber
+skinparam classAttributeIconSize 0
+
+title UC08 – Gerenciar Produtos (CRUD)
+
+actor "Administradora" as A
+boundary "TelaProdutos" as T <<Boundary>>
+control "ProdutoController" as Ctrl <<Control>>
+entity "Produto" as Prod <<Entity>>
+entity "FotoProduto" as Foto <<Entity>>
+entity "ProdutoRepository" as Repo <<Entity>>
+
+== Acesso ao Painel ==
+
+A -> T : Acessa módulo Produtos
+T -> Ctrl : listarProdutos()
+activate Ctrl
+
+Ctrl -> Repo : buscarTodos()
+activate Repo
+Repo --> Ctrl : listaProdutos
+deactivate Repo
+
+Ctrl --> T : exibirListaProdutos(listaProdutos)
+deactivate Ctrl
+
+== Operações CRUD ==
+
+alt Cadastrar Produto
+
+    A -> T : Clica em "Adicionar Produto"
+    A -> T : Preenche formulário e envia fotos
+    T -> Ctrl : novoProduto(dadosProduto, fotos)
+    activate Ctrl
+
+    alt Campos obrigatórios inválidos ou sem foto
+        Ctrl --> T : destacarCamposPendentes(MSG23)
+
+    else Formato ou tamanho de imagem inválido
+        Ctrl --> T : exibirErroUpload(MSG24)
+
+    else Dados válidos e fotos presentes
+
+        create Prod
+        Ctrl -> Prod : new Produto(dadosProduto)
+
+        loop Para cada foto enviada
+            create Foto
+            Ctrl -> Foto : new FotoProduto(urlFoto)
+            Ctrl -> Prod : adicionarFoto(Foto)
+        end
+
+        Ctrl -> Repo : salvar(Prod)
+        activate Repo
+        Repo --> Ctrl : produtoSalvo
+        deactivate Repo
+
+        Ctrl --> T : exibirMensagem(MSG19)
+
+    end
+
+    deactivate Ctrl
+
+else Editar Produto
+
+    A -> T : Seleciona produto e clica em "Editar"
+    T -> Ctrl : carregarProduto(produtoId)
+    activate Ctrl
+
+    Ctrl -> Repo : buscarPorId(produtoId)
+    activate Repo
+    Repo --> Ctrl : produtoDados
+    deactivate Repo
+
+    Ctrl --> T : exibirFormularioPreenchido(produtoDados)
+    deactivate Ctrl
+
+    A -> T : Altera os dados e clica em "Salvar Alterações"
+    T -> Ctrl : atualizarProduto(produtoId, dadosAtualizados)
+    activate Ctrl
+
+    Ctrl -> Repo : atualizar(produtoId, dadosAtualizados)
+    activate Repo
+    Repo --> Ctrl : produtoAtualizado
+    deactivate Repo
+
+    Ctrl --> T : exibirMensagem(MSG20)
+    deactivate Ctrl
+
+else Excluir Produto
+
+    A -> T : Seleciona produto e clica em "Excluir"
+    T -> Ctrl : excluirProduto(produtoId)
+    activate Ctrl
+
+    Ctrl --> T : exibirConfirmacao(MSG21)
+    deactivate Ctrl
+
+    A -> T : Clica em "Confirmar"
+    T -> Ctrl : confirmarExclusao(produtoId)
+    activate Ctrl
+
+    Ctrl -> Repo : desativarProduto(produtoId)
+    activate Repo
+    Repo --> Ctrl : produtoInativado
+    deactivate Repo
+
+    Ctrl --> T : exibirMensagem(MSG22)
+    deactivate Ctrl
+
+else Pesquisar Produto
+
+    A -> T : Digita termo de busca
+    T -> Ctrl : pesquisarProduto(termo)
+    activate Ctrl
+    Ctrl -> Repo : buscarPorNome(termo)
+    activate Repo
+    Repo --> Ctrl : resultadoPesquisa
+    deactivate Repo
+
+    alt Produtos encontrados
+        Ctrl --> T : atualizarLista(resultadoPesquisa)
+    else Nenhum produto encontrado
+        Ctrl --> T : exibirMensagem("Nenhum produto encontrado")
+    end
+
+    deactivate Ctrl
+
+@enduml
